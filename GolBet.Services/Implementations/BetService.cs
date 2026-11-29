@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 
 namespace GolBet.Services.Implementations
 {
@@ -23,17 +24,22 @@ namespace GolBet.Services.Implementations
 
         private readonly IMapper _mapper;
 
+        private readonly ILogger<BetService> _logger;
+
         public BetService(
             IBetRepository betRepository,
             IMatchRepository matchRepository,
             UserManager<AppUser> userManager,
-            IMapper mapper)
+            IMapper mapper,
+            ILogger<BetService> logger)
         {
             _betRepository = betRepository;
             _matchRepository = matchRepository;
             _userManager = userManager;
             _mapper = mapper;
+            _logger = logger;
         }
+
 
         public async Task PlaceBetAsync(string userId, BetFormDto dto)
         {
@@ -84,6 +90,11 @@ namespace GolBet.Services.Implementations
                 Status = BetStatus.Pending
             };
             await _betRepository.AddAsync(bet);   // SaveChangesAsync happens here 
+
+            _logger.LogInformation(
+                "Bet placed: user {UserId} bet {Amount} on {Pick} " +
+                "for match {MatchId} at odds {Odds}",
+                userId, dto.Amount, dto.Pick, dto.MatchId, oddsAtPlacement);
         }
         public async Task<IEnumerable<BetDto>> GetMyBetsAsync(string userId)
             => _mapper.Map<IEnumerable<BetDto>>(await _betRepository.GetByUserAsync(userId));

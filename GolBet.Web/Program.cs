@@ -8,6 +8,7 @@ using GolBet.Services.Mapping;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
+using Serilog;   // arriba del todo 
 
 
 var culture = new CultureInfo("es-CO");
@@ -19,6 +20,8 @@ CultureInfo.DefaultThreadCurrentCulture = culture;
 CultureInfo.DefaultThreadCurrentUICulture = culture;
 var builder = WebApplication.CreateBuilder( args);
 
+builder.Host.UseSerilog((context, config) =>
+    config.ReadFrom.Configuration(context.Configuration));
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -80,8 +83,22 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Unhandled exceptions (500): friendly page in production, 
+// full yellow stack trace while developing 
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error/General");
+}
+
+// Status codes without a body (404 and friends): re-execute 
+// the pipeline against our ErrorController 
+app.UseStatusCodePagesWithReExecute("/Error/{0}");
+
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+app.UseSerilogRequestLogging();
 
 app.UseRouting();
 
